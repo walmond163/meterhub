@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Главная — MeterHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body class="has-layout">
+  
+  <header th:replace="~{fragments/header :: header}"></header>
+
+  <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+    
+    <!-- Hero секция -->
+    <div class="relative overflow-hidden bg-gradient-mesh rounded-3xl shadow-xl mb-8 p-8 md:p-12">
+      <div class="relative z-10">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-14 h-14 rounded-2xl bg-white/80 backdrop-blur flex items-center justify-center shadow-lg animate-float">
+            <span class="text-3xl">👋</span>
+          </div>
+          <div>
+            <p class="text-sm text-gray-600">Добро пожаловать,</p>
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900" th:text="${user.name}">Пользователь</h1>
+          </div>
+        </div>
+        <p class="text-gray-700 text-lg max-w-2xl">
+          Управляйте коммунальными платежами легко и удобно. 
+          Отслеживайте расход, контролируйте затраты, храните данные УК в одном месте.
+        </p>
+        
+        <!-- Быстрая статистика -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+          <div class="bg-white/80 backdrop-blur rounded-2xl p-4 shadow-md">
+            <p class="text-xs text-gray-600 mb-1">🏠 Квартир</p>
+            <p class="text-2xl font-bold text-indigo-600" th:text="${apartments != null} ? ${#lists.size(apartments)} : 0">0</p>
+          </div>
+          <div class="bg-white/80 backdrop-blur rounded-2xl p-4 shadow-md">
+            <p class="text-xs text-gray-600 mb-1"> Счётчиков</p>
+            <p class="text-2xl font-bold text-blue-600" th:text="${totalMeters}">0</p>
+          </div>
+          <div class="bg-white/80 backdrop-blur rounded-2xl p-4 shadow-md">
+            <p class="text-xs text-gray-600 mb-1">📋 Фикс. услуг</p>
+            <p class="text-2xl font-bold text-green-600" th:text="${totalFixedServices}">0</p>
+          </div>
+          <div class="bg-white/80 backdrop-blur rounded-2xl p-4 shadow-md">
+            <p class="text-xs text-gray-600 mb-1">💰 За месяц</p>
+            <p class="text-2xl font-bold text-red-600">
+              <span th:text="${#numbers.formatDecimal(currentMonthCost, 1, 0)}">0</span> ₽
+            </p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Декоративные круги -->
+      <div class="absolute -top-20 -right-20 w-64 h-64 bg-indigo-400/20 rounded-full blur-3xl"></div>
+      <div class="absolute -bottom-20 -left-20 w-64 h-64 bg-green-400/20 rounded-full blur-3xl"></div>
+    </div>
+
+
+    <!-- Список квартир -->
+    <div class="flex justify-between items-center mb-6">
+      <h2 class="text-2xl font-bold text-gray-900"> Мои квартиры</h2>
+      <a href="/apartment/add" class="inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-5 py-2.5 rounded-xl hover:shadow-lg transition text-sm font-medium">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+        </svg>
+        Добавить квартиру
+      </a>
+    </div>
+
+    <div th:if="${apartments == null or #lists.isEmpty(apartments)}" class="bg-white rounded-2xl shadow-sm p-16 text-center border border-gray-100">
+      <div class="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center mx-auto mb-4">
+        <span class="text-4xl">🏘️</span>
+      </div>
+      <h3 class="text-xl font-bold text-gray-900 mb-2">Пока нет квартир</h3>
+      <p class="text-gray-500 mb-6">Добавьте свою первую квартиру, чтобы начать учёт</p>
+      <a href="/apartment/add" class="inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-6 py-3 rounded-xl hover:shadow-lg transition font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+        </svg>
+        Добавить первую квартиру
+      </a>
+    </div>
+
+    <div th:if="${apartments != null and !#lists.isEmpty(apartments)}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <a th:each="apartment, iter : ${apartments}" 
+         th:href="@{/apartment/{id}(id=${apartment.id})}"
+         class="group relative overflow-hidden bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all hover:-translate-y-1 border border-gray-100">
+        
+        <!-- ✅ КАРТИНКА КВАРТИРЫ (обложка) -->
+        <div class="relative h-40 overflow-hidden bg-gradient-to-br from-indigo-500 to-purple-600">
+          <img th:if="${apartment.imageUrl != null and !apartment.imageUrl.isEmpty()}"
+               th:src="${apartment.imageUrl}"
+               th:alt="${apartment.address}"
+               class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+          <!-- Дефолтный фон, если картинки нет или она не загрузилась -->
+          <div class="absolute inset-0 flex items-center justify-center" style="display: none;">
+            <span class="text-5xl opacity-80"></span>
+          </div>
+          <!-- Градиентный оверлей для читаемости -->
+          <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
+          
+          <!-- Адрес поверх картинки -->
+          <div class="absolute bottom-0 left-0 right-0 p-4">
+            <h3 class="font-bold text-white line-clamp-2 text-lg drop-shadow-lg" 
+                th:text="${apartment.address}">Адрес</h3>
+          </div>
+        </div>
+
+        <div class="p-5">
+          <!-- Лицевой счёт -->
+          <p class="text-xs text-gray-500 mb-3" th:if="${apartment.accountNumber != null}">
+            ЛС: <span class="font-medium text-gray-700" th:text="${apartment.accountNumber}">123456</span>
+          </p>
+
+          <!-- Статистика -->
+          <div class="grid grid-cols-3 gap-3 pt-3 border-t border-gray-100">
+            <div>
+              <p class="text-xs text-gray-500 mb-1">Счётчики</p>
+              <p class="text-lg font-bold text-indigo-600" th:text="${#lists.size(apartment.meters)}">0</p>
+            </div>
+            <div>
+              <p class="text-xs text-gray-500 mb-1">Услуги</p>
+              <p class="text-lg font-bold text-green-600" th:text="${#lists.size(apartment.fixedServices)}">0</p>
+            </div>
+            <div>
+              <p class="text-xs text-gray-500 mb-1">Показаний</p>
+              <p class="text-lg font-bold text-blue-600" th:text="${totalReadings}">0</p>
+            </div>
+          </div>
+
+          <!-- Стрелка -->
+          <div class="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+            <span class="text-sm text-gray-500">Открыть</span>
+            <svg class="w-5 h-5 text-gray-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition" 
+                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </div>
+        </div>
+      </a>
+    </div>
+
+  </main>
+
+  <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

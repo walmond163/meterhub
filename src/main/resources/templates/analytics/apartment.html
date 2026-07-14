@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Аналитика квартиры — MeterHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body class="bg-gray-50">
+  
+  <header th:replace="~{fragments/header :: header}"></header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    
+    <div class="mb-8">
+      <a href="/analytics" class="text-indigo-600 hover:text-indigo-800 text-sm">← Общая аналитика</a>
+      <h2 class="text-3xl font-bold text-gray-900 mt-2" th:text="${apartment.address}">Адрес квартиры</h2>
+      <p class="text-gray-600 mt-2">Графики расхода и затрат за последние 12 месяцев</p>
+    </div>
+
+    <!-- Статистика по типам -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <div th:each="entry : ${stats.consumptionByType}" class="bg-white rounded-xl shadow-sm p-5">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-sm text-gray-500" th:text="${entry.key}">Тип</p>
+            <p class="text-2xl font-bold text-indigo-600 mt-1">
+              <span th:text="${#numbers.formatDecimal(entry.value, 1, 1)}">0</span>
+            </p>
+            <p class="text-xs text-gray-400 mt-1">всего за год</p>
+          </div>
+          <div class="text-right">
+            <p class="text-sm text-gray-500">💰 Стоимость</p>
+            <p class="text-xl font-bold text-green-600 mt-1">
+              <span th:text="${#numbers.formatDecimal(stats.costByType[__${entry.key}__], 1, 2)}">0</span> ₽
+            </p>
+          </div>
+        </div>
+      </div>
+      <div th:if="${stats.consumptionByType.isEmpty()}" class="col-span-full bg-white rounded-xl shadow-sm p-5 text-center">
+        <p class="text-gray-500">Нет данных для отображения</p>
+      </div>
+    </div>
+
+    <!-- Линейный график -->
+    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold text-gray-900">📈 Динамика</h3>
+        <div class="flex gap-2">
+          <button id="btnConsumption" onclick="showChart('consumption')" 
+                  class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium transition">
+            Расход
+          </button>
+          <button id="btnCost" onclick="showChart('cost')" 
+                  class="px-4 py-2 rounded-lg bg-gray-200 text-gray-700 text-sm font-medium transition">
+            Стоимость
+          </button>
+        </div>
+      </div>
+      <div class="relative" style="height: 400px;">
+        <canvas id="lineChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Столбчатый график -->
+    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold text-gray-900">📊 Потребление по месяцам</h3>
+        <div class="flex gap-2">
+          <button id="btnBarConsumption" onclick="showBarChart('consumption')" 
+                  class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium transition">
+            Расход
+          </button>
+          <button id="btnBarCost" onclick="showBarChart('cost')" 
+                  class="px-4 py-2 rounded-lg bg-gray-200 text-gray-700 text-sm font-medium transition">
+            Стоимость
+          </button>
+        </div>
+      </div>
+      <div class="relative" style="height: 400px;">
+        <canvas id="barChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Круговые диаграммы -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <h3 class="text-xl font-bold text-gray-900 mb-4">🥧 Структура расхода</h3>
+        <div class="relative" style="height: 300px;">
+          <canvas id="pieConsumption"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <h3 class="text-xl font-bold text-gray-900 mb-4">💰 Структура затрат</h3>
+        <div class="relative" style="height: 300px;">
+          <canvas id="pieCost"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer th:replace="~{fragments/footer :: footer}"></footer>
+
+  <script th:inline="javascript">
+    const chartData = /*[[${chartData}]]*/ {};
+    const labels = chartData.labels || [];
+    const consumptionData = chartData.consumption || {};
+    const costData = chartData.costs || {};
+
+    const colors = [
+      'rgba(99, 102, 241, 1)',
+      'rgba(236, 72, 153, 1)',
+      'rgba(34, 197, 94, 1)',
+      'rgba(251, 146, 60, 1)'
+    ];
+
+    let lineChart, barChart;
+
+    function createDatasets(data) {
+      return Object.keys(data).map((key, index) => {
+        const color = colors[index % colors.length];
+        const bgColor = color.replace(', 1)', ', 0.2)');
+        return {
+          label: key,
+          data: data[key],
+          borderColor: color,
+          backgroundColor: bgColor,
+          borderWidth: 2,
+          tension: 0.4
+        };
+      });
+    }
+
+    function showChart(type) {
+      const data = type === 'cost' ? costData : consumptionData;
+      lineChart.data.datasets = createDatasets(data);
+      lineChart.options.scales.y.title.text = type === 'cost' ? 'Стоимость (₽)' : 'Расход';
+      lineChart.update();
+
+      document.getElementById('btnConsumption').className = 
+        type === 'consumption' ? 'px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium transition' 
+                              : 'px-4 py-2 rounded-lg bg-gray-200 text-gray-700 text-sm font-medium transition';
+      document.getElementById('btnCost').className = 
+        type === 'cost' ? 'px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium transition' 
+                        : 'px-4 py-2 rounded-lg bg-gray-200 text-gray-700 text-sm font-medium transition';
+    }
+
+    function showBarChart(type) {
+      const data = type === 'cost' ? costData : consumptionData;
+      barChart.data.datasets = createDatasets(data);
+      barChart.options.scales.y.title.text = type === 'cost' ? 'Стоимость (₽)' : 'Расход';
+      barChart.update();
+
+      document.getElementById('btnBarConsumption').className = 
+        type === 'consumption' ? 'px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium transition' 
+                              : 'px-4 py-2 rounded-lg bg-gray-200 text-gray-700 text-sm font-medium transition';
+      document.getElementById('btnBarCost').className = 
+        type === 'cost' ? 'px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium transition' 
+                        : 'px-4 py-2 rounded-lg bg-gray-200 text-gray-700 text-sm font-medium transition';
+    }
+
+    lineChart = new Chart(document.getElementById('lineChart').getContext('2d'), {
+      type: 'line',
+      data: { labels: labels, datasets: createDatasets(consumptionData) },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top' } },
+        scales: {
+          y: { beginAtZero: true, title: { display: true, text: 'Расход' } },
+          x: { title: { display: true, text: 'Месяц' } }
+        }
+      }
+    });
+
+    barChart = new Chart(document.getElementById('barChart').getContext('2d'), {
+      type: 'bar',
+      data: { labels: labels, datasets: createDatasets(consumptionData) },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top' } },
+        scales: {
+          y: { beginAtZero: true, title: { display: true, text: 'Расход' } },
+          x: { title: { display: true, text: 'Месяц' } }
+        }
+      }
+    });
+
+    const pieLabels = Object.keys(consumptionData);
+    const pieConsumptionData = pieLabels.map(key => consumptionData[key].reduce((s, v) => s + v, 0));
+    const pieCostData = pieLabels.map(key => costData[key].reduce((s, v) => s + v, 0));
+    const pieColors = pieLabels.map((_, i) => colors[i % colors.length]);
+
+    new Chart(document.getElementById('pieConsumption').getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: pieLabels,
+        datasets: [{ data: pieConsumptionData, backgroundColor: pieColors, borderWidth: 2, borderColor: '#fff' }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+
+    new Chart(document.getElementById('pieCost').getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: pieLabels,
+        datasets: [{ data: pieCostData, backgroundColor: pieColors, borderWidth: 2, borderColor: '#fff' }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { 
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return context.label + ': ' + context.parsed.toFixed(2) + ' ₽';
+              }
+            }
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

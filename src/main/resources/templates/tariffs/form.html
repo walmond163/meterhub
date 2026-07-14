@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${tariff.id != null} ? 'Редактировать тариф' : 'Добавить тариф'">Тариф — MeterHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body class="bg-gray-50">
+  
+  <header th:replace="~{fragments/header :: header}"></header>
+
+  <main class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    
+    <div class="bg-white rounded-xl shadow-sm p-8">
+      <h2 class="text-2xl font-bold text-gray-900 mb-6" 
+          th:text="${tariff.id != null} ? 'Редактировать тариф' : 'Добавить тариф'">
+        Заголовок
+      </h2>
+      
+      <form th:action="${tariff.id != null} ? @{/tariffs/edit/{id}(id=${tariff.id})} : @{/tariffs/add}" 
+            th:object="${tariff}" method="post" class="space-y-6">
+        
+        <!-- Тип счетчика -->
+        <div>
+          <label for="meterType" class="block text-sm font-medium text-gray-700 mb-2">
+            Тип ресурса <span class="text-red-500">*</span>
+          </label>
+          <select id="meterType" th:field="*{meterType}" required
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+            <option value="">Выберите тип ресурса</option>
+            <option th:each="type : ${meterTypes}" 
+                    th:value="${type}" 
+                    th:text="${type.displayName}">Тип</option>
+          </select>
+        </div>
+
+        <!-- Цена -->
+        <div>
+          <label for="price" class="block text-sm font-medium text-gray-700 mb-2">
+            Цена за единицу (руб.) <span class="text-red-500">*</span>
+          </label>
+          <input type="number" id="price" th:field="*{price}" step="0.01" min="0" required
+                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                 placeholder="45.50">
+          <p class="text-xs text-gray-500 mt-1">Стоимость за 1 куб.м (вода/газ) или 1 кВт·ч (электричество)</p>
+        </div>
+
+        <!-- Дата начала действия -->
+        <div>
+          <label for="validFrom" class="block text-sm font-medium text-gray-700 mb-2">
+            Действует с <span class="text-red-500">*</span>
+          </label>
+          <input type="date" id="validFrom" th:field="*{validFrom}" required
+                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+        </div>
+
+        <!-- Дата окончания действия -->
+        <div>
+          <label for="validTo" class="block text-sm font-medium text-gray-700 mb-2">
+            Действует до
+          </label>
+          <input type="date" id="validTo" th:field="*{validTo}"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+          <p class="text-xs text-gray-500 mt-1">Оставьте пустым для бессрочного тарифа</p>
+        </div>
+
+        <!-- Описание -->
+        <div>
+          <label for="description" class="block text-sm font-medium text-gray-700 mb-2">
+            Описание
+          </label>
+          <input type="text" id="description" th:field="*{description}"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                 placeholder="Например: Тариф для населения с газовой плитой">
+        </div>
+
+        <!-- Кнопки -->
+        <div class="flex gap-3 pt-4">
+          <button type="submit" 
+                  class="flex-1 bg-indigo-600 text-white py-3 px-6 rounded-lg hover:bg-indigo-700 transition font-medium shadow-md btn">
+            Сохранить
+          </button>
+          <a href="/tariffs" 
+             class="bg-gray-200 text-gray-700 py-3 px-6 rounded-lg hover:bg-gray-300 transition font-medium btn">
+            Отмена
+          </a>
+        </div>
+        
+      </form>
+    </div>
+
+  </main>
+
+  <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

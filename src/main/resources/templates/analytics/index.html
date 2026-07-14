@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Аналитика — MeterHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  
+  <header th:replace="~{fragments/header :: header}"></header>
+
+  <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+    
+    <!-- Заголовок -->
+    <div class="mb-6">
+      <div class="flex items-center gap-3 mb-2">
+        <a href="/analytics" class="text-gray-500 hover:text-indigo-600 transition text-sm">📊 Аналитика</a>
+        <span th:if="${currentApartment != null}" class="text-gray-400">/</span>
+        <span th:if="${currentApartment != null}" class="text-gray-700 font-medium" 
+              th:text="${currentApartment.address}">Квартира</span>
+      </div>
+      <h2 class="text-3xl font-bold text-gray-900" th:text="${title}">Аналитика</h2>
+    </div>
+
+    <!-- Навигация по квартирам -->
+    <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+      <div class="flex flex-wrap gap-2">
+        <a href="/analytics" 
+           th:classappend="${currentApartment == null} ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+           class="px-4 py-2 rounded-lg text-sm font-medium transition">
+          🏢 Все квартиры
+        </a>
+        <a th:each="apt : ${apartments}" 
+           th:href="@{/analytics/apartment/{id}(id=${apt.id})}"
+           th:classappend="${currentApartment != null and currentApartment.id == apt.id} ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+           class="px-4 py-2 rounded-lg text-sm font-medium transition">
+          🏠 <span th:text="${apt.address}">Адрес</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      
+      <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-indigo-500">
+        <p class="text-xs text-gray-500 mb-1" th:if="${currentApartment == null}">Квартир</p>
+        <p class="text-xs text-gray-500 mb-1" th:if="${currentApartment != null}">Счётчиков</p>
+        <p class="text-2xl font-bold text-indigo-600" 
+           th:text="${currentApartment == null} ? ${stats.totalApartments} : ${stats.totalMeters}">0</p>
+      </div>
+      
+      <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-blue-500">
+        <p class="text-xs text-gray-500 mb-1">Показаний</p>
+        <p class="text-2xl font-bold text-blue-600" th:text="${stats.totalReadings}">0</p>
+      </div>
+      
+      <div class="bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl shadow-lg p-5 text-white">
+        <p class="text-xs text-purple-100 mb-1">💰 Всего за всё время</p>
+        <p class="text-2xl font-bold">
+          <span th:text="${#numbers.formatDecimal(stats.totalCostAllTime, 1, 0)}">0</span> ₽
+        </p>
+      </div>
+      
+      <div class="bg-gradient-to-br from-orange-500 to-red-600 rounded-xl shadow-lg p-5 text-white">
+        <p class="text-xs text-orange-100 mb-1">📅 За текущий месяц</p>
+        <p class="text-2xl font-bold">
+          <span th:text="${#numbers.formatDecimal(stats.currentMonthCost, 1, 0)}">0</span> ₽
+        </p>
+      </div>
+      
+    </div>
+
+    <!-- СЕКЦИЯ 1: СЧЁТЧИКИ -->
+    <div class="mb-8">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+          <span class="text-xl">📊</span>
+        </div>
+        <div>
+          <h3 class="text-xl font-bold text-gray-900">Счётчики</h3>
+          <p class="text-sm text-gray-500">Расход и стоимость по типам счётчиков</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl shadow-sm p-6">
+          <h4 class="text-lg font-semibold text-gray-900 mb-4">💧 Расход по месяцам</h4>
+          <canvas id="meterConsumptionChart"></canvas>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm p-6">
+          <h4 class="text-lg font-semibold text-gray-900 mb-4">💰 Стоимость по месяцам</h4>
+          <canvas id="meterCostChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- СЕКЦИЯ 2: ФИКСИРОВАННЫЕ УСЛУГИ -->
+    <div class="mb-8">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
+          <span class="text-xl">💳</span>
+        </div>
+        <div>
+          <h3 class="text-xl font-bold text-gray-900">Фиксированные услуги</h3>
+          <p class="text-sm text-gray-500">Оплаченные суммы по типам услуг</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <h4 class="text-lg font-semibold text-gray-900 mb-4">💳 Оплачено по месяцам</h4>
+        <canvas id="fixedCostChart"></canvas>
+      </div>
+    </div>
+
+    <!-- СЕКЦИЯ 3: ОБЩИЙ РАСХОД -->
+    <div class="mb-8">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center">
+          <span class="text-xl">📈</span>
+        </div>
+        <div>
+          <h3 class="text-xl font-bold text-gray-900">Общий расход</h3>
+          <p class="text-sm text-gray-500">Счётчики + фиксированные услуги</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl shadow-sm p-6">
+          <h4 class="text-lg font-semibold text-gray-900 mb-4">📈 Общий расход по месяцам</h4>
+          <canvas id="totalCostChart"></canvas>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm p-6">
+          <h4 class="text-lg font-semibold text-gray-900 mb-4">🥧 Структура расходов за текущий месяц</h4>
+          <div id="pieChartContainer">
+            <canvas id="pieChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer th:replace="~{fragments/footer :: footer}"></footer>
+
+  <script th:inline="javascript">
+    const serviceColors = {
+      'Холодная вода': { bg: 'rgba(59, 130, 246, 0.7)', border: 'rgb(59, 130, 246)' },
+      'Горячая вода': { bg: 'rgba(239, 68, 68, 0.7)', border: 'rgb(239, 68, 68)' },
+      'Электричество': { bg: 'rgba(245, 158, 11, 0.7)', border: 'rgb(245, 158, 11)' },
+      'Отопление': { bg: 'rgba(249, 115, 22, 0.7)', border: 'rgb(249, 115, 22)' },
+      'Вывоз мусора': { bg: 'rgba(107, 114, 128, 0.7)', border: 'rgb(107, 114, 128)' },
+      'Капитальный ремонт': { bg: 'rgba(146, 64, 14, 0.7)', border: 'rgb(146, 64, 14)' },
+      'Обслуживание дома': { bg: 'rgba(16, 185, 129, 0.7)', border: 'rgb(16, 185, 129)' },
+      'Всего': { bg: 'rgba(139, 92, 246, 0.7)', border: 'rgb(139, 92, 246)' }
+    };
+
+    const labels = /*[[${chartData.labels}]]*/ [];
+    const meterConsumption = /*[[${chartData.meterConsumption}]]*/ {};
+    const meterCosts = /*[[${chartData.meterCosts}]]*/ {};
+    const fixedCosts = /*[[${chartData.fixedCosts}]]*/ {};
+    const totalCosts = /*[[${chartData.totalCosts}]]*/ {};
+    const currentMonthCosts = /*[[${chartData.currentMonthCosts}]]*/ {};  // ✅ НОВОЕ
+
+    const baseOptions = {
+      responsive: true,
+      plugins: { 
+        legend: { position: 'top' },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      interaction: { mode: 'index', intersect: false }
+    };
+
+    function createDatasets(data) {
+      return Object.keys(data).map(name => ({
+        label: name,
+        data: data[name],
+        backgroundColor: serviceColors[name] ? serviceColors[name].bg : 'rgba(156, 163, 175, 0.7)',
+        borderColor: serviceColors[name] ? serviceColors[name].border : 'rgb(156, 163, 175)',
+        borderWidth: 2
+      }));
+    }
+
+    // 1. Расход счётчиков
+    if (Object.keys(meterConsumption).length > 0) {
+      new Chart(document.getElementById('meterConsumptionChart'), {
+        type: 'bar',
+        data: { labels: labels, datasets: createDatasets(meterConsumption) },
+        options: {
+          ...baseOptions,
+          scales: {
+            y: { beginAtZero: true, stacked: true, title: { display: true, text: 'Расход' } },
+            x: { stacked: true }
+          }
+        }
+      });
+    }
+
+    // 2. Стоимость счётчиков
+    if (Object.keys(meterCosts).length > 0) {
+      new Chart(document.getElementById('meterCostChart'), {
+        type: 'bar',
+        data: { labels: labels, datasets: createDatasets(meterCosts) },
+        options: {
+          ...baseOptions,
+          scales: {
+            y: { beginAtZero: true, stacked: true, title: { display: true, text: 'Стоимость (₽)' } },
+            x: { stacked: true }
+          }
+        }
+      });
+    }
+
+    // 3. Фиксированные услуги
+    if (Object.keys(fixedCosts).length > 0) {
+      new Chart(document.getElementById('fixedCostChart'), {
+        type: 'bar',
+        data: { labels: labels, datasets: createDatasets(fixedCosts) },
+        options: {
+          ...baseOptions,
+          scales: {
+            y: { beginAtZero: true, stacked: true, title: { display: true, text: 'Оплачено (₽)' } },
+            x: { stacked: true }
+          }
+        }
+      });
+    }
+
+    // 4. Общий расход
+    if (Object.keys(totalCosts).length > 0) {
+      const totalDatasets = Object.keys(totalCosts).map(name => ({
+        label: name,
+        data: totalCosts[name],
+        backgroundColor: serviceColors[name] ? serviceColors[name].bg : 'rgba(156, 163, 175, 0.2)',
+        borderColor: serviceColors[name] ? serviceColors[name].border : 'rgb(156, 163, 175)',
+        borderWidth: 2,
+        fill: true,
+        tension: 0.3
+      }));
+
+      new Chart(document.getElementById('totalCostChart'), {
+        type: 'line',
+        data: { labels: labels, datasets: totalDatasets },
+        options: {
+          ...baseOptions,
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: 'Стоимость (₽)' } }
+          }
+        }
+      });
+    }
+
+    // ✅ 5. Структура расходов — ИСПОЛЬЗУЕМ currentMonthCosts с бэкенда
+    const pieLabels = Object.keys(currentMonthCosts);
+    const pieData = Object.values(currentMonthCosts);
+
+    if (pieLabels.length > 0) {
+      const pieColors = pieLabels.map(name => serviceColors[name] ? serviceColors[name].bg : 'rgba(156, 163, 175, 0.7)');
+      const pieBorderColors = pieLabels.map(name => serviceColors[name] ? serviceColors[name].border : 'rgb(156, 163, 175)');
+
+      new Chart(document.getElementById('pieChart'), {
+        type: 'doughnut',
+        data: {
+          labels: pieLabels,
+          datasets: [{
+            data: pieData,
+            backgroundColor: pieColors,
+            borderColor: pieBorderColors,
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { 
+            legend: { position: 'right' },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const value = context.parsed;
+                  const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                  const percent = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                  return `${context.label}: ${value.toFixed(2)} ₽ (${percent}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    } else {
+      const container = document.getElementById('pieChartContainer');
+      if (container) {
+        container.innerHTML = '<div class="flex items-center justify-center h-64 text-gray-400 text-center"><div><p class="text-4xl mb-2">📊</p><p>Нет данных за текущий месяц</p><p class="text-sm">Передайте показания или оплатите услуги</p></div></div>';
+      }
+    }
+  </script>
+</body>
+</html>

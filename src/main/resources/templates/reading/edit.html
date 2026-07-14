@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Редактировать показание — MeterHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  
+  <header th:replace="~{fragments/header :: header}"></header>
+
+  <main class="flex-grow max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+    
+    <div class="bg-white rounded-xl shadow-sm p-8 mb-6">
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">Редактировать показание</h2>
+      <p class="text-gray-600 mb-2" th:text="${apartment.address}">Адрес</p>
+      <p class="text-sm text-gray-500">
+        <span th:text="${meter.type.displayName}">Тип</span>
+        <span th:if="${meter.meterNumber != null}"> • № <span th:text="${meter.meterNumber}">12345</span></span>
+      </p>
+    </div>
+
+    <!-- ✅ БЛОК С ДАННЫМИ УК -->
+    <div th:if="${meter.providerUrl != null or meter.providerLogin != null or decryptedPassword != ''}" 
+         class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl shadow-sm p-6 mb-6">
+      <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+        <span>🌐</span> Данные для входа на сайт УК
+      </h3>
+      
+      <div class="space-y-3">
+        <div th:if="${meter.providerUrl != null}" class="flex items-center justify-between bg-white rounded-lg p-3">
+          <div class="flex-1 min-w-0 mr-3">
+            <p class="text-xs text-gray-500">Сайт</p>
+            <p class="font-medium text-gray-900 truncate" th:text="${meter.providerUrl}">https://...</p>
+          </div>
+          <a th:href="${meter.providerUrl}" target="_blank" 
+             class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition text-sm font-medium whitespace-nowrap">
+            Открыть сайт →
+          </a>
+        </div>
+
+        <div th:if="${meter.providerLogin != null}" class="bg-white rounded-lg p-3">
+          <p class="text-xs text-gray-500 mb-1">Логин</p>
+          <div class="flex items-center justify-between">
+            <p class="font-mono font-medium text-gray-900" th:text="${meter.providerLogin}">login</p>
+            <button onclick="copyText(this)" th:data-text="${meter.providerLogin}"
+                    class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1 rounded text-sm transition">
+              📋 Копировать
+            </button>
+          </div>
+        </div>
+
+        <div th:if="${decryptedPassword != ''}" class="bg-white rounded-lg p-3">
+          <p class="text-xs text-gray-500 mb-1">Пароль</p>
+          <div class="flex items-center justify-between">
+            <p class="font-mono font-medium text-gray-900" id="passwordText" 
+               th:data-password="${decryptedPassword}">••••••••</p>
+            <div class="flex gap-2">
+              <button onclick="togglePassword()" 
+                      class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1 rounded text-sm transition">
+                👁️ Показать
+              </button>
+              <button onclick="copyPassword()" 
+                      class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1 rounded text-sm transition">
+                📋 Копировать
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm p-8">
+      <form th:action="@{/reading/edit/{id}(id=${reading.id})}" method="post" class="space-y-6">
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">
+            Показание <span class="text-red-500">*</span>
+          </label>
+          <input type="number" name="value" step="0.001" required th:value="${reading.value}"
+                 class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-2xl font-bold">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">
+            Цена за единицу (₽) <span class="text-red-500">*</span>
+          </label>
+          <input type="number" name="price" step="0.01" required th:value="${reading.price}"
+                 class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-xl font-bold">
+          <p class="text-xs text-gray-500 mt-1">Актуальный тариф на момент снятия показания</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Дата снятия показаний</label>
+          <input type="date" name="readingDate" 
+                 th:value="${reading.readingDate != null} ? ${#temporals.format(reading.readingDate, 'yyyy-MM-dd')} : ''"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Заметки</label>
+          <input type="text" name="notes" th:value="${reading.notes}"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div class="flex gap-3 pt-4">
+          <button type="submit" class="flex-1 bg-indigo-600 text-white py-3 px-6 rounded-lg hover:bg-indigo-700 transition font-medium shadow-md btn">
+            💾 Сохранить
+          </button>
+          <a th:href="@{/apartment/{id}(id=${apartment.id})}" class="bg-gray-200 text-gray-700 py-3 px-6 rounded-lg hover:bg-gray-300 transition font-medium btn">
+            Отмена
+          </a>
+        </div>
+      </form>
+    </div>
+
+  </main>
+
+  <footer th:replace="~{fragments/footer :: footer}"></footer>
+
+  <script>
+    function togglePassword() {
+      const el = document.getElementById('passwordText');
+      const pwd = el.getAttribute('data-password');
+      el.textContent = el.textContent === '••••••••' ? pwd : '••••••••';
+    }
+
+    function copyPassword() {
+      const el = document.getElementById('passwordText');
+      const pwd = el.getAttribute('data-password');
+      navigator.clipboard.writeText(pwd).then(() => {
+        alert('Пароль скопирован!');
+      });
+    }
+
+    async function copyText(btn) {
+      const text = btn.getAttribute('data-text');
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = '✅ Скопировано!';
+        setTimeout(() => btn.textContent = orig, 2000);
+      } catch(e) {
+        alert('Ошибка копирования');
+      }
+    }
+  </script>
+</body>
+</html>

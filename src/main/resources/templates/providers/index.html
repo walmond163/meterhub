@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Управляющие компании — MeterHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  
+  <header th:replace="~{fragments/header :: header}"></header>
+
+  <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+    
+    <div class="mb-6">
+      <h2 class="text-3xl font-bold text-gray-900">🏢 Управляющие компании</h2>
+      <p class="text-gray-600 mt-2">Данные для входа на сайты поставщиков услуг</p>
+    </div>
+
+    <!-- Вкладки квартир -->
+    <div class="bg-white rounded-xl shadow-sm mb-6">
+      <div class="flex flex-wrap gap-2 p-4 border-b" id="apartmentTabs">
+        <button th:each="aptData, iter : ${apartmentsData}" 
+                th:attr="data-tab='tab-' + ${iter.index}"
+                th:classappend="${iter.index == 0} ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+                onclick="switchTab(this)"
+                class="px-4 py-2 rounded-lg text-sm font-medium transition">
+          🏠 <span th:text="${aptData['apartment'].address}">Адрес</span>
+          <span class="ml-2 px-2 py-0.5 rounded-full text-xs"
+                th:classappend="${iter.index == 0} ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-600'"
+                th:text="${#lists.size(aptData['providers'])}">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Контент вкладок -->
+    <div th:each="aptData, iter : ${apartmentsData}" 
+         th:id="'tab-' + ${iter.index}"
+         th:classappend="${iter.index == 0} ? 'block' : 'hidden'"
+         class="tab-content">
+      
+      <!-- Если нет поставщиков -->
+      <div th:if="${#lists.isEmpty(aptData['providers'])}" class="bg-white rounded-xl shadow-sm p-12 text-center">
+        <p class="text-4xl mb-3">📭</p>
+        <p class="text-gray-600 text-lg">У этой квартиры нет данных поставщиков услуг</p>
+        <p class="text-gray-500 text-sm mt-2">Добавьте данные УК при создании счётчика или услуги</p>
+      </div>
+
+      <!-- Карточки поставщиков -->
+      <div th:if="${!#lists.isEmpty(aptData['providers'])}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        
+        <div th:each="provider : ${aptData['providers']}" class="bg-white rounded-xl shadow-sm p-5 hover:shadow-md transition">
+          
+          <!-- Заголовок -->
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center">
+              <span class="text-2xl" th:text="${provider['icon']}">💧</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <h4 class="font-bold text-gray-900" th:text="${provider['name']}">Тип</h4>
+              <p class="text-xs text-gray-500 truncate" th:if="${provider['meterNumber'] != null}">
+                № <span th:text="${provider['meterNumber']}">12345</span>
+              </p>
+              <p class="text-xs text-gray-500" th:if="${provider['meterNumber'] == null}">
+                Фиксированная услуга
+              </p>
+            </div>
+          </div>
+
+          <!-- Данные -->
+          <div class="space-y-3">
+            
+            <!-- Сайт -->
+            <div th:if="${provider['url'] != null}" class="bg-gray-50 rounded-lg p-3">
+              <p class="text-xs text-gray-500 mb-1">🌐 Сайт</p>
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-medium text-gray-900 truncate text-sm flex-1" th:text="${provider['url']}">https://...</p>
+                <a th:href="${provider['url']}" target="_blank" 
+                   class="bg-indigo-600 text-white px-3 py-1 rounded text-xs hover:bg-indigo-700 transition whitespace-nowrap">
+                  Открыть →
+                </a>
+              </div>
+            </div>
+
+            <!-- Логин -->
+            <div th:if="${provider['login'] != null}" class="bg-gray-50 rounded-lg p-3">
+              <p class="text-xs text-gray-500 mb-1">👤 Логин</p>
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-mono font-medium text-gray-900 truncate text-sm flex-1" th:text="${provider['login']}">login</p>
+                <button onclick="copyText(this)" th:data-text="${provider['login']}"
+                        class="bg-white hover:bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs transition whitespace-nowrap border">
+                  📋 Копировать
+                </button>
+              </div>
+            </div>
+
+            <!-- Пароль -->
+            <div th:if="${provider['password'] != ''}" class="bg-gray-50 rounded-lg p-3">
+              <p class="text-xs text-gray-500 mb-1">🔒 Пароль</p>
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-mono font-medium text-gray-900 text-sm flex-1 password-text" 
+                   th:data-password="${provider['password']}">••••••••</p>
+                <div class="flex gap-1">
+                  <button onclick="togglePassword(this)" 
+                          class="bg-white hover:bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs transition border">
+                    👁️
+                  </button>
+                  <button onclick="copyPassword(this)" th:data-password="${provider['password']}"
+                          class="bg-white hover:bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs transition border">
+                    📋
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer th:replace="~{fragments/footer :: footer}"></footer>
+
+  <script>
+    // Переключение вкладок
+    function switchTab(btn) {
+      const tabId = btn.getAttribute('data-tab');
+      
+      // Скрываем все вкладки
+      document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.add('hidden');
+        tab.classList.remove('block');
+      });
+      
+      // Показываем выбранную
+      const targetTab = document.getElementById(tabId);
+      if (targetTab) {
+        targetTab.classList.remove('hidden');
+        targetTab.classList.add('block');
+      }
+      
+      // Обновляем стили кнопок
+      document.querySelectorAll('#apartmentTabs button').forEach(b => {
+        b.classList.remove('bg-indigo-600', 'text-white');
+        b.classList.add('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
+        
+        const badge = b.querySelector('span');
+        if (badge) {
+          badge.classList.remove('bg-white/20', 'text-white');
+          badge.classList.add('bg-gray-200', 'text-gray-600');
+        }
+      });
+      
+      // Активная кнопка
+      btn.classList.remove('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
+      btn.classList.add('bg-indigo-600', 'text-white');
+      
+      const activeBadge = btn.querySelector('span');
+      if (activeBadge) {
+        activeBadge.classList.remove('bg-gray-200', 'text-gray-600');
+        activeBadge.classList.add('bg-white/20', 'text-white');
+      }
+    }
+
+    // Показать/скрыть пароль
+    function togglePassword(btn) {
+      const container = btn.closest('.bg-gray-50');
+      const pwdText = container.querySelector('.password-text');
+      const pwd = pwdText.getAttribute('data-password');
+      pwdText.textContent = pwdText.textContent === '••••••••' ? pwd : '••••••••';
+    }
+
+    // Копировать пароль
+    function copyPassword(btn) {
+      const pwd = btn.getAttribute('data-password');
+      navigator.clipboard.writeText(pwd).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = '✅';
+        setTimeout(() => btn.textContent = orig, 1500);
+      });
+    }
+
+    // Копировать текст
+    async function copyText(btn) {
+      const text = btn.getAttribute('data-text');
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = '✅ Скопировано!';
+        setTimeout(() => btn.textContent = orig, 1500);
+      } catch(e) {
+        alert('Ошибка копирования');
+      }
+    }
+  </script>
+</body>
+</html>

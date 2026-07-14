@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Редактировать платёж — MeterHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  
+  <header th:replace="~{fragments/header :: header}"></header>
+
+  <main class="flex-grow max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+    
+    <div class="bg-white rounded-xl shadow-sm p-8 mb-6">
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">Редактировать платёж</h2>
+      <p class="text-gray-600 mb-2" th:text="${apartment.address}">Адрес</p>
+      <p class="text-sm text-gray-500">
+        <span th:text="${service.serviceType.icon}">🗑️</span>
+        <span th:text="${service.serviceType.displayName}">Тип услуги</span>
+      </p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm p-8">
+      <h3 class="text-lg font-bold text-gray-900 mb-6">✏️ Изменить данные платежа</h3>
+      
+      <form th:action="@{/fixed-service/payment/edit/{id}(id=${payment.id})}" method="post" class="space-y-6">
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Сумма (₽) <span class="text-red-500">*</span></label>
+          <input type="number" name="amount" th:value="${payment.amount}" step="0.01" required min="0"
+                 class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-2xl font-bold">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Период оплаты <span class="text-red-500">*</span></label>
+          <input type="text" name="period" th:value="${payment.period}" required
+                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                 placeholder="Например: Январь 2026">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Дата оплаты</label>
+          <input type="date" name="paymentDate" th:value="${payment.paymentDate}"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Заметки</label>
+          <input type="text" name="notes" th:value="${payment.notes}"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                 placeholder="Например: оплачено через Сбербанк">
+        </div>
+
+        <div class="flex gap-3 pt-4">
+          <button type="submit" class="flex-1 bg-indigo-600 text-white py-3 px-6 rounded-lg hover:bg-indigo-700 transition font-medium shadow-md btn">
+            💾 Сохранить изменения
+          </button>
+          <a th:href="@{/apartment/{id}(id=${apartment.id})}" class="bg-gray-200 text-gray-700 py-3 px-6 rounded-lg hover:bg-gray-300 transition font-medium btn">
+            Отмена
+          </a>
+        </div>
+      </form>
+    </div>
+
+  </main>
+
+  <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

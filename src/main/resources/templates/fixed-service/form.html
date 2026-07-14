@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Добавить фиксированную услугу — MeterHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  
+  <header th:replace="~{fragments/header :: header}"></header>
+
+  <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+    <div class="bg-white rounded-xl shadow-sm p-8">
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">Добавить фиксированную услугу</h2>
+      <p class="text-gray-600 mb-6" th:text="${apartment.address}">Адрес квартиры</p>
+      
+      <form th:action="@{/fixed-service/add/{apartmentId}(apartmentId=${apartment.id})}" method="post" class="space-y-6">
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Тип услуги <span class="text-red-500">*</span></label>
+          <select name="serviceType" required
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+            <option value="">Выберите тип услуги</option>
+            <option th:each="type : ${serviceTypes}" th:value="${type}" th:text="${type.displayName + ' ' + type.icon}">Тип</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Ежемесячная сумма (₽) <span class="text-red-500">*</span></label>
+          <input type="number" name="monthlyAmount" step="0.01" min="0" required
+                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                 placeholder="850.00">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Действует с <span class="text-red-500">*</span></label>
+          <input type="date" name="validFrom" required
+                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Действует до</label>
+          <input type="date" name="validTo"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+          <p class="text-xs text-gray-500 mt-1">Оставьте пустым для бессрочной услуги</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Заметки</label>
+          <textarea name="notes" rows="3"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                    placeholder="Дополнительная информация"></textarea>
+        </div>
+
+        <!-- Блок данных поставщика -->
+        <div class="pt-4 border-t mt-6">
+          <h3 class="text-sm font-semibold text-gray-700 mb-3">🌐 Данные поставщика (необязательно)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Сайт</label>
+              <input type="url" name="providerUrl"
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" 
+                     placeholder="https://...">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Логин</label>
+              <input type="text" name="providerLogin"
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" 
+                     placeholder="login">
+            </div>
+          </div>
+          <div class="mt-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Пароль</label>
+            <input type="password" name="providerPassword"
+                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" 
+                   placeholder="Будет зашифрован">
+            <p class="text-xs text-gray-500 mt-1">🔒 Пароль будет зашифрован AES-256</p>
+          </div>
+        </div>
+
+        <div class="flex gap-3 pt-4">
+          <button type="submit" class="flex-1 bg-indigo-600 text-white py-3 px-6 rounded-lg hover:bg-indigo-700 transition font-medium shadow-md btn">
+            Добавить услугу
+          </button>
+          <a th:href="@{/apartment/{id}(id=${apartment.id})}" class="bg-gray-200 text-gray-700 py-3 px-6 rounded-lg hover:bg-gray-300 transition font-medium btn">
+            Отмена
+          </a>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>
